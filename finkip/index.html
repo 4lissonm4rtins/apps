@@ -31,7 +31,7 @@
      * 100% fica mais curto que a tela e sobrava uma faixa preta embaixo.
      */
     #moldura {
-      position: fixed;
+      position: absolute;
       top: env(safe-area-inset-top);
       right: 0;
       bottom: 0;
@@ -71,22 +71,27 @@
       document.body.appendChild(moldura);
 
       /*
-       * No iPhone aberto pela Tela de Início, a altura que o navegador informa
-       * às vezes fica menor que a tela e sobra uma faixa embaixo. Aqui medimos
-       * a tela de verdade e esticamos o app até o fim.
+       * Bug do iPhone em tela cheia: ao abrir pelo ícone, a página às vezes
+       * "esquece" a altura da faixa do relógio e fica mais curta, sobrando
+       * uma faixa embaixo. Aqui medimos a tela real e esticamos a página
+       * inteira (html, body e o app) até o fim.
        */
       const sonda = document.createElement("div");
-      sonda.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden";
+      sonda.style.cssText = "position:absolute;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden";
       document.body.appendChild(sonda);
 
+      const telaCheia = () => window.navigator.standalone === true ||
+        window.matchMedia("(display-mode: standalone)").matches;
+
       const ajustarAltura = () => {
-        if (!window.navigator.standalone) return;
+        if (!telaCheia()) return;
         const deitado = window.matchMedia("(orientation: landscape)").matches;
         const alturaTela = deitado ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-        const topo = sonda.offsetHeight;
-        const altura = Math.max(window.innerHeight, alturaTela) - topo;
+        const altura = Math.max(window.innerHeight, document.documentElement.clientHeight, alturaTela);
+        document.documentElement.style.height = altura + "px";
+        document.body.style.height = altura + "px";
         moldura.style.bottom = "auto";
-        moldura.style.height = altura + "px";
+        moldura.style.height = (altura - sonda.offsetHeight) + "px";
       };
 
       ajustarAltura();
