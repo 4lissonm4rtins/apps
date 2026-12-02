@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <!-- Tela cheia no iPhone ao abrir pelo ícone da Tela de Início -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FinKip">
+  <meta name="theme-color" content="#171717">
+
+  <title>FinKip</title>
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">https://script.google.com/macros/s/AKfycbzjCOmo_o9JF_3s7f79QXA43WN0K-my-96nhfqjrrOOa9Gv-C_Gj3ipitOwLBdAzcHynQ/exec
+
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #171717;
+      overflow: hidden;
+    }
+
+    /* Começa abaixo do relógio/notch; o fundo escuro preenche a faixa de cima. */
+    iframe {
+      position: fixed;
+      top: env(safe-area-inset-top);
+      left: 0;
+      width: 100%;
+      height: calc(100% - env(safe-area-inset-top));
+      border: 0;
+      background: #171717;
+    }
+
+    .aviso {
+      color: #f5f5f5;
+      font-family: Arial, sans-serif;
+      padding: 40px 24px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    /* ===== COLE AQUI o endereço do app (Implantar > Gerenciar implantações > URL do app da Web) ===== */
+    const APP_URL = "https://script.google.com/macros/s/COLE_O_ID_AQUI/exec";
+
+    if (APP_URL.indexOf("COLE_O_ID_AQUI") >= 0) {
+      document.body.innerHTML = '<div class="aviso">Configure o endereço do FinKip (APP_URL) no index.html.</div>';
+    } else {
+      const quadro = document.createElement("iframe");
+      quadro.src = APP_URL;
+      quadro.title = "FinKip";
+      document.body.appendChild(quadro);
+    }
+
+    /*
+     * Guarda a sessão (depois do PIN) neste aparelho, para não pedir o PIN
+     * toda vez. Só responde ao app do Google (googleusercontent.com).
+     */
+    const origemDoApp = origem => /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(origem);
+
+    window.addEventListener("message", e => {
+      if (!origemDoApp(e.origin) || !e.data) return;
+
+      if (e.data.finkip === "pedirToken") {
+        let t = "";
+        try { t = localStorage.getItem("finkipToken") || ""; } catch (erro) {}
+        e.source.postMessage({ finkip: "token", token: t }, e.origin);
+      } else if (e.data.finkip === "salvarToken") {
+        try { localStorage.setItem("finkipToken", String(e.data.token || "")); } catch (erro) {}
+      }
+    });
+  </script>
+</body>
+</html>
