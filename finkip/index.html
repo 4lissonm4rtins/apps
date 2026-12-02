@@ -14,7 +14,7 @@
   <title>FinKip</title>
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="manifest" href="manifest.webmanifest">https://script.google.com/macros/s/AKfycbzjCOmo_o9JF_3s7f79QXA43WN0K-my-96nhfqjrrOOa9Gv-C_Gj3ipitOwLBdAzcHynQ/exec
+  <link rel="manifest" href="manifest.webmanifest">
 
   <style>
     html, body {
@@ -24,13 +24,23 @@
       overflow: hidden;
     }
 
-    /* Começa abaixo do relógio/notch; o fundo escuro preenche a faixa de cima. */
-    iframe {
+    /*
+     * Começa abaixo do relógio/notch e vai até o fim da tela.
+     * Usa top/bottom (e não height: 100%) porque, no iPhone em tela cheia,
+     * 100% fica mais curto que a tela e sobrava uma faixa preta embaixo.
+     */
+    #moldura {
       position: fixed;
       top: env(safe-area-inset-top);
+      right: 0;
+      bottom: 0;
       left: 0;
+    }
+
+    #moldura iframe {
+      display: block;
       width: 100%;
-      height: calc(100% - env(safe-area-inset-top));
+      height: 100%;
       border: 0;
       background: #171717;
     }
@@ -54,7 +64,10 @@
       const quadro = document.createElement("iframe");
       quadro.src = APP_URL;
       quadro.title = "FinKip";
-      document.body.appendChild(quadro);
+      const moldura = document.createElement("div");
+      moldura.id = "moldura";
+      moldura.appendChild(quadro);
+      document.body.appendChild(moldura);
     }
 
     /*
