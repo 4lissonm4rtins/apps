@@ -104,8 +104,9 @@
     }
 
     /*
-     * Guarda a sessão (depois do PIN) neste aparelho, para não pedir o PIN
-     * toda vez. Só responde ao app do Google (googleusercontent.com).
+     * Guarda a sessão (depois do PIN) e os últimos dados vistos neste
+     * aparelho, para não pedir o PIN toda vez e o app abrir na hora.
+     * Só responde ao app do Google (googleusercontent.com).
      */
     const origemDoApp = origem => /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(origem);
 
@@ -113,11 +114,17 @@
       if (!origemDoApp(e.origin) || !e.data) return;
 
       if (e.data.finkip === "pedirToken") {
-        let t = "";
-        try { t = localStorage.getItem("finkipProToken") || ""; } catch (erro) {}
-        e.source.postMessage({ finkip: "token", token: t }, e.origin);
+        let t = "", c = "";
+        try {
+          t = localStorage.getItem("finkipProToken") || "";
+          c = t ? (localStorage.getItem("finkipProCache") || "") : "";
+        } catch (erro) {}
+        e.source.postMessage({ finkip: "token", token: t, cache: c }, e.origin);
       } else if (e.data.finkip === "salvarToken") {
         try { localStorage.setItem("finkipProToken", String(e.data.token || "")); } catch (erro) {}
+      } else if (e.data.finkip === "salvarCache") {
+        // Últimos dados vistos, para o app abrir na hora (só com sessão ativa).
+        try { localStorage.setItem("finkipProCache", String(e.data.cache || "")); } catch (erro) {}
       }
     });
   </script>
