@@ -69,6 +69,33 @@
       moldura.id = "moldura";
       moldura.appendChild(quadro);
       document.body.appendChild(moldura);
+
+      /*
+       * No iPhone aberto pela Tela de Início, a altura que o navegador informa
+       * às vezes fica menor que a tela e sobra uma faixa embaixo. Aqui medimos
+       * a tela de verdade e esticamos o app até o fim.
+       */
+      const sonda = document.createElement("div");
+      sonda.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden";
+      document.body.appendChild(sonda);
+
+      const ajustarAltura = () => {
+        if (!window.navigator.standalone) return;
+        const deitado = window.matchMedia("(orientation: landscape)").matches;
+        const alturaTela = deitado ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+        const topo = sonda.offsetHeight;
+        const altura = Math.max(window.innerHeight, alturaTela) - topo;
+        moldura.style.bottom = "auto";
+        moldura.style.height = altura + "px";
+      };
+
+      ajustarAltura();
+      // O iPhone às vezes só informa a altura certa um instante depois de abrir.
+      [300, 1000, 2500].forEach(ms => setTimeout(ajustarAltura, ms));
+      window.addEventListener("pageshow", ajustarAltura);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) ajustarAltura(); });
+      window.addEventListener("resize", ajustarAltura);
+      window.addEventListener("orientationchange", () => setTimeout(ajustarAltura, 300));
     }
 
     /*
