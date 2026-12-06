@@ -52,18 +52,17 @@
       padding: 40px 24px;
       text-align: center;
     }
-    /* Quadro "PDF pronto" (relatório A receber): compartilhar pelo iPhone */
-    #pdfQuadro { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
-      background: rgba(0,0,0,.6); padding: 24px; font-family: -apple-system, Arial, sans-serif; }
+    /* Relatório em tela cheia (abre direto ao gerar o PDF) com "Compartilhar" */
+    #pdfQuadro { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; background: #19191f;
+      font-family: -apple-system, Arial, sans-serif; }
     #pdfQuadro.aberto { display: flex; }
-    #pdfQuadro .caixa { background: #24242d; border: 1px solid #393843; border-radius: 16px; padding: 22px 20px;
-      width: 100%; max-width: 360px; color: #f4f2f5; text-align: center; }
-    #pdfQuadro .titulo { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
-    #pdfQuadro .nome { font-size: 13px; color: #a5a1ad; margin-bottom: 18px; word-break: break-word; }
-    #pdfQuadro button { display: block; width: 100%; border: 0; border-radius: 10px; padding: 14px; font-size: 16px;
-      font-weight: 700; margin-top: 10px; cursor: pointer; }
-    #pdfEnviar { background: #d41478; color: #fff; }
-    #pdfFechar { background: #3d3d44; color: #f4f2f5; }
+    #pdfQuadro .barra { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      padding-top: max(10px, env(safe-area-inset-top)); background: #24242d; border-bottom: 1px solid #393843; }
+    #pdfQuadro .nome { flex: 1; min-width: 0; color: #f4f2f5; font-size: 14px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #pdfFechar { background: #3d3d44; color: #f4f2f5; border: 0; border-radius: 8px; width: 40px; height: 40px; font-size: 17px; }
+    #pdfEnviar { background: #d41478; color: #fff; border: 0; border-radius: 8px; padding: 11px 16px; font-size: 15px; font-weight: 700; }
+    #pdfVer { flex: 1; width: 100%; border: 0; background: #fff; }
   </style>
 </head>
 <body>
@@ -150,7 +149,7 @@
         // Últimos dados vistos, para o app abrir na hora (só com sessão ativa).
         try { localStorage.setItem("finkipProCache", String(e.data.cache || "")); } catch (erro) {}
       } else if (e.data.finkip === "compartilharPdf") {
-        abrirQuadroPdf(String(e.data.nome || "Relatorio.pdf"), String(e.data.base64 || ""));
+        abrirQuadroPdf(String(e.data.nome || "Relatorio.pdf"), String(e.data.base64 || ""), String(e.data.html || ""));
       }
     });
 
@@ -160,7 +159,7 @@
      * Arquivos...). O compartilhar precisa de um toque do usuário nesta página.
      */
     let pdfArquivo = null, pdfUrl = "";
-    function abrirQuadroPdf(nome, base64) {
+    function abrirQuadroPdf(nome, base64, html) {
       if (!base64 || base64.length > 15000000) return;
       try {
         const bin = atob(base64), bytes = new Uint8Array(bin.length);
@@ -171,6 +170,16 @@
         pdfUrl = URL.createObjectURL(pdfArquivo);
       } catch (erro) { return; }
       document.getElementById("pdfNome").textContent = nome;
+      // Mostra o relatório na hora (a mesma página que virou o PDF), ajustado à largura da tela
+      const ver = document.getElementById("pdfVer");
+      ver.onload = () => {
+        try {
+          const doc = ver.contentDocument;
+          doc.body.style.width = "780px"; doc.body.style.margin = "0 auto";
+          doc.body.style.zoom = String(Math.min(1, (ver.clientWidth - 8) / 780));
+        } catch (erro) {}
+      };
+      if (html) ver.srcdoc = html; else ver.src = pdfUrl;
       document.getElementById("pdfQuadro").classList.add("aberto");
     }
     function fecharQuadroPdf() {
@@ -192,13 +201,13 @@
       window.open(pdfUrl, "_blank");
     }
   </script>
-  <div id="pdfQuadro" role="dialog" aria-modal="true" aria-label="PDF pronto">
-    <div class="caixa">
-      <div class="titulo">PDF pronto</div>
+  <div id="pdfQuadro" role="dialog" aria-modal="true" aria-label="Relatório">
+    <div class="barra">
+      <button id="pdfFechar" type="button" onclick="fecharQuadroPdf()" aria-label="Fechar">✕</button>
       <div class="nome" id="pdfNome"></div>
       <button id="pdfEnviar" type="button" onclick="compartilharPdf()">Compartilhar</button>
-      <button id="pdfFechar" type="button" onclick="fecharQuadroPdf()">Fechar</button>
     </div>
+    <iframe id="pdfVer" title="Relatório"></iframe>
   </div>
 </body>
 </html>
