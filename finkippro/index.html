@@ -175,6 +175,7 @@
       ver.onload = () => {
         try {
           const doc = ver.contentDocument;
+          doc.documentElement.style.webkitTextSizeAdjust = "100%";  // iPhone não aumenta as letras
           doc.body.style.width = "780px"; doc.body.style.margin = "0 auto";
           doc.body.style.zoom = String(Math.min(1, (ver.clientWidth - 8) / 780));
         } catch (erro) {}
