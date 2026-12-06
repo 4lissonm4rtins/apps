@@ -188,7 +188,7 @@
     }
     async function compartilharPdf() {
       if (!pdfArquivo) return;
-      const dados = { files: [pdfArquivo], title: pdfArquivo.name };
+      const dados = { files: [pdfArquivo] };  // só o arquivo (sem repetir o nome como mensagem)
       try {
         if (navigator.canShare && navigator.canShare(dados)) {
           await navigator.share(dados);
