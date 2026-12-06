@@ -52,6 +52,18 @@
       padding: 40px 24px;
       text-align: center;
     }
+    /* Quadro "PDF pronto" (relatório A receber): compartilhar pelo iPhone */
+    #pdfQuadro { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.6); padding: 24px; font-family: -apple-system, Arial, sans-serif; }
+    #pdfQuadro.aberto { display: flex; }
+    #pdfQuadro .caixa { background: #24242d; border: 1px solid #393843; border-radius: 16px; padding: 22px 20px;
+      width: 100%; max-width: 360px; color: #f4f2f5; text-align: center; }
+    #pdfQuadro .titulo { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    #pdfQuadro .nome { font-size: 13px; color: #a5a1ad; margin-bottom: 18px; word-break: break-word; }
+    #pdfQuadro button { display: block; width: 100%; border: 0; border-radius: 10px; padding: 14px; font-size: 16px;
+      font-weight: 700; margin-top: 10px; cursor: pointer; }
+    #pdfEnviar { background: #d41478; color: #fff; }
+    #pdfFechar { background: #3d3d44; color: #f4f2f5; }
   </style>
 </head>
 <body>
@@ -137,8 +149,56 @@
       } else if (e.data.finkip === "salvarCache") {
         // Últimos dados vistos, para o app abrir na hora (só com sessão ativa).
         try { localStorage.setItem("finkipProCache", String(e.data.cache || "")); } catch (erro) {}
+      } else if (e.data.finkip === "compartilharPdf") {
+        abrirQuadroPdf(String(e.data.nome || "Relatorio.pdf"), String(e.data.base64 || ""));
       }
     });
+
+    /*
+     * Relatório em PDF: o app manda o arquivo e esta página mostra o botão
+     * "Compartilhar", que abre o compartilhar do iPhone (WhatsApp, e-mail,
+     * Arquivos...). O compartilhar precisa de um toque do usuário nesta página.
+     */
+    let pdfArquivo = null, pdfUrl = "";
+    function abrirQuadroPdf(nome, base64) {
+      if (!base64 || base64.length > 15000000) return;
+      try {
+        const bin = atob(base64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        if (!/\.pdf$/i.test(nome)) nome += ".pdf";
+        pdfArquivo = new File([bytes], nome, { type: "application/pdf" });
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        pdfUrl = URL.createObjectURL(pdfArquivo);
+      } catch (erro) { return; }
+      document.getElementById("pdfNome").textContent = nome;
+      document.getElementById("pdfQuadro").classList.add("aberto");
+    }
+    function fecharQuadroPdf() {
+      document.getElementById("pdfQuadro").classList.remove("aberto");
+    }
+    async function compartilharPdf() {
+      if (!pdfArquivo) return;
+      const dados = { files: [pdfArquivo], title: pdfArquivo.name };
+      try {
+        if (navigator.canShare && navigator.canShare(dados)) {
+          await navigator.share(dados);
+          fecharQuadroPdf();
+          return;
+        }
+      } catch (erro) {
+        if (erro && erro.name === "AbortError") return; // usuário cancelou: deixa o quadro aberto
+      }
+      // Sem compartilhar de arquivos (ex.: PC): abre o PDF para salvar/imprimir.
+      window.open(pdfUrl, "_blank");
+    }
   </script>
+  <div id="pdfQuadro" role="dialog" aria-modal="true" aria-label="PDF pronto">
+    <div class="caixa">
+      <div class="titulo">PDF pronto</div>
+      <div class="nome" id="pdfNome"></div>
+      <button id="pdfEnviar" type="button" onclick="compartilharPdf()">Compartilhar</button>
+      <button id="pdfFechar" type="button" onclick="fecharQuadroPdf()">Fechar</button>
+    </div>
+  </div>
 </body>
 </html>
