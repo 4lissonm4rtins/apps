@@ -153,7 +153,7 @@ const sorteia=()=>{
   const r=[];for(let i=1;i<91;i++)if(!s.includes(i))r.push(i);
   if(!r.length)return para();
   const n=r[rnd(r.length)],g=$('globo');calar();vez++;g.classList.remove('cai');
-  const fim=()=>{fecha();s.push(n);save();draw();g.getBoundingClientRect();g.classList.add('cai');bip(880,.35,.16);bip(1320,.5,.1);setTimeout(()=>{if(s[s.length-1]===n)fala(n)},180);if(s.length===90)para()};
+  const fim=()=>{fecha();s.push(n);save();draw();g.getBoundingClientRect();g.classList.add('cai');setTimeout(()=>{if(s[s.length-1]===n)fala(n)},60);if(s.length===90)para()};
   if(calmo)return fim();
   g.classList.add('gira');let i=0;
   const passo=()=>{if(++i>16)return fim();$('num').textContent=1+rnd(90);gira=setTimeout(passo,38+i*i*.55)};
